@@ -571,3 +571,32 @@ func TestInstallTypeOverrideAndProgressDefaults(t *testing.T) {
 		t.Error("override ignored")
 	}
 }
+
+func TestSnapInstallTypeDisablesInAppInstall(t *testing.T) {
+	if runtime.GOOS == "linux" {
+		t.Setenv("SNAP", "/snap/phantomops/1")
+		if got := New().DetectInstallType(); got != "snap" {
+			t.Errorf("DetectInstallType() with SNAP = %q, want %q", got, "snap")
+		}
+	}
+
+	asRelease(t, "v0.2.2")
+	g := newFakeGitHub(t, "v0.3.0")
+	name := g.release(t, "NEW-BINARY")
+
+	u := New()
+	u.installType = "snap"
+	info, err := u.Check(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Available || info.CanInstall || !strings.Contains(info.Reason, "snap refresh phantomops") {
+		t.Errorf("info = %+v", info)
+	}
+	if err := u.Install(context.Background(), name); err == nil || !strings.Contains(err.Error(), "snap refresh phantomops") {
+		t.Errorf("Install() err = %v", err)
+	}
+	if g.downloads(name) != 0 {
+		t.Error("snap install must not download release assets")
+	}
+}

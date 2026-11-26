@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=PhantomOps
+Comment=The ghost hunter for your infrastructure
+Exec=phantomops
+Icon=${SNAP}/meta/gui/phantomops.png
+Terminal=false
+Type=Application
+Categories=Development;System;Monitor;
+Keywords=devops;sre;incident;docker;kubernetes;nomad;prometheus;loki;
+StartupWMClass=PhantomOps

@@ -181,6 +181,9 @@ func (u *Updater) DetectInstallType() string {
 	exe, _ := u.executable()
 	switch runtime.GOOS {
 	case "linux":
+		if os.Getenv("SNAP") != "" || os.Getenv("SNAP_NAME") != "" {
+			return "snap"
+		}
 		if exe == "/usr/bin/phantomops" {
 			if _, err := exec.LookPath("dpkg"); err == nil && exec.Command("dpkg", "-s", "phantomops").Run() == nil {
 				return "deb"
@@ -353,6 +356,8 @@ func (u *Updater) Check(ctx context.Context) (Info, error) {
 		info.Reason = "This is a development build. Install a release to use automatic updates."
 	case !info.Available:
 		info.Reason = "You are on the latest version."
+	case it == "snap":
+		info.Reason = "Installed via Snap. Update with: sudo snap refresh phantomops"
 	case len(info.Assets) == 0:
 		info.Reason = "This release has no download for " + info.Platform + "."
 	case !hasAsset(rel.Assets, checksumFile):
@@ -379,6 +384,9 @@ func hasAsset(as []ghAsset, name string) bool {
 func (u *Updater) Install(ctx context.Context, assetName string) (err error) {
 	if !version.IsRelease() {
 		return errors.New("development builds cannot be updated in place; install a release")
+	}
+	if u.DetectInstallType() == "snap" {
+		return errors.New("snap installs are managed by snapd; update with: sudo snap refresh phantomops")
 	}
 	u.mu.Lock()
 	if u.busy {
