@@ -20,7 +20,17 @@ sees into incident timelines, and proposes a root cause.
 
 ## Install
 
-Download the latest build from [GitHub Releases](https://github.com/Amanbig/PhantomOps/releases/latest):
+<a href="https://snapcraft.io/phantomops">
+  <img alt="phantomops" src="https://snapcraft.io/phantomops/badge.svg" />
+</a>
+
+On Linux, you can install from the [Snap Store](https://snapcraft.io/phantomops):
+
+```sh
+sudo snap install phantomops
+```
+
+Or download the latest build from [GitHub Releases](https://github.com/Amanbig/PhantomOps/releases/latest):
 
 | Platform | Files |
 | :--- | :--- |
