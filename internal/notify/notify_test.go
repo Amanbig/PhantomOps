@@ -160,3 +160,49 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestResolvedMessageRendersAsResolved(t *testing.T) {
+	m := Message{Kind: "resolved", IncidentID: "abc", Title: "✅ Resolved: api crash loop",
+		Severity: "critical", RootCause: "No longer detected after 12 min.", At: time.Unix(1700000000, 0).UTC()}
+
+	for _, typ := range []string{TypeSlack, TypeDiscord, TypeGeneric} {
+		// Slack and Discord channels must be https, so build the payload
+		// directly; the generic channel is delivered through an httptest server.
+		b, err := Payload(typ, m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := &b
+		if typ == TypeGeneric {
+			srv, captured := capture(t)
+			ch := Channel{ID: "c", Type: typ, URL: srv.URL, Enabled: true}
+			if err := NewSender().Send(context.Background(), ch, m); err != nil {
+				t.Fatalf("%s: %v", typ, err)
+			}
+			got = captured
+		}
+		if !json.Valid(*got) {
+			t.Fatalf("%s: invalid JSON: %s", typ, *got)
+		}
+		var p map[string]any
+		_ = json.Unmarshal(*got, &p)
+		body := string(*got)
+		for _, bad := range []string{"CRITICAL", "New incident", "new incident", "Back again", "color", "colour"} {
+			if strings.Contains(body, bad) {
+				t.Errorf("%s: resolved message contains %q: %s", typ, bad, body)
+			}
+		}
+		switch typ {
+		case TypeSlack, TypeDiscord:
+			key := map[string]string{TypeSlack: "text", TypeDiscord: "content"}[typ]
+			s, _ := p[key].(string)
+			if !strings.Contains(s, "✅ Resolved: api crash loop") || !strings.Contains(s, "No longer detected after 12 min.") {
+				t.Errorf("%s: text = %q", typ, s)
+			}
+		case TypeGeneric:
+			if p["event"] != "resolved" || p["title"] != m.Title {
+				t.Errorf("generic payload = %s", body)
+			}
+		}
+	}
+}

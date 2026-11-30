@@ -354,3 +354,30 @@ func TestALiveIncidentFromAScanCanBeReported(t *testing.T) {
 		t.Errorf("after a second scan: %v", err)
 	}
 }
+
+func TestBuildNotesResolved(t *testing.T) {
+	a := newTestApp(t)
+	_, _, err := a.history.Observe([]model.Incident{incident("c", "crash", model.SeverityCritical)}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changes []history.Change
+	for i := 0; i < 3; i++ {
+		_, ch, err := a.history.Observe(nil, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		changes = append(changes, ch...)
+	}
+	notes := a.buildNotes(changes, "critical")
+	if len(notes) != 1 {
+		t.Fatalf("notes = %+v", notes)
+	}
+	n := notes[0]
+	if n.kind != "resolved" || n.title != "✅ Resolved: crash" || n.body != "No longer detected after less than a minute." {
+		t.Errorf("note = %+v", n)
+	}
+	if strings.Contains(n.body, "root cause of") {
+		t.Errorf("resolved body should not carry root cause text: %q", n.body)
+	}
+}
