@@ -203,6 +203,9 @@ func (a *App) buildNotes(changes []history.Change, minSeverity string) []note {
 		default:
 			continue
 		}
+		if (c.Kind == "new" || c.Kind == "reopened") && r.Occurrences > 1 {
+			title += fmt.Sprintf(" (seen %d× in 30 days)", r.Occurrences)
+		}
 		notes = append(notes, note{r.ID, c.Kind, string(r.Severity), title, cause})
 	}
 	return notes

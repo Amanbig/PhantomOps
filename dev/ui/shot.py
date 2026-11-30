@@ -59,7 +59,7 @@ STUB = r"""
     updates: {autoCheckDisabled: false}, webhooks: [{id: 'h1', type: 'slack', name: '#ops-alerts', enabled: true, url: '********', minSeverity: 'critical'}]},
     path: '/home/you/phantomops-config.json', saved: true, notes: []};
   const incident = {id: 'a1b2c3', title: 'Deployment regression suspected: leaky-api', severity: 'critical', environment: 'PROD',
-    detectedAt: ago(14), automatic: true,
+    detectedAt: ago(14), automatic: true, occurrences: 3,
     timeline: [
       {time: ago(18), source: 'kubernetes', kind: 'deployment', severity: 'info', title: 'Deployment rollout', detail: 'image leaky-api:v2', subject: 'default/leaky-api', origin: 'k3s-home'},
       {time: ago(14), source: 'docker', kind: 'resource', severity: 'warning', title: 'Memory climbing', detail: '78% of limit', subject: 'leaky-api', origin: 'local-docker'},
@@ -72,8 +72,8 @@ STUB = r"""
       source: 'rules', model: '', aiStatus: '', aiNote: '', citedEvents: [], ruleBasedRootCause: ''}};
   const last = {incidents: [incident], collectors: ['docker', 'kubernetes', 'nomad', 'prometheus', 'loki'], errors: {}, warnings: [], scannedAt: ago(1)};
   const record = {id: 'a1b2c3', key: 'PROD|x', title: incident.title, severity: 'critical', status: 'open', firstSeen: ago(14), lastSeen: ago(1),
-    scans: 3, reopened: 0, latest: incident};
-  const resolved = {...record, id: 'd4e5f6', title: 'Unhealthy service: cache', severity: 'warning', status: 'resolved', firstSeen: ago(300), lastSeen: ago(270), scans: 6,
+    scans: 3, reopened: 1, occurrences: 3, latest: incident};
+  const resolved = {...record, id: 'd4e5f6', title: 'Unhealthy service: cache', severity: 'warning', status: 'resolved', firstSeen: ago(300), lastSeen: ago(270), scans: 6, reopened: 0, occurrences: 1,
     latest: {...incident, id: 'd4e5f6', title: 'Unhealthy service: cache', severity: 'warning', investigation: {...incident.investigation, rootCause: 'cache is running but failing its health checks.', action: ''}}};
   const c = (id, name, image, state, status, health, cpu, mem, lim, restarts, oom, exit) => ({id, name, image, state, status, health, exitCode: exit || 0, oomKilled: !!oom,
     restarts: restarts || 0, startedAt: ago(600), cpuPercent: cpu, memoryBytes: mem, memoryLimit: lim, ports: state === 'running' ? ['8080->80/tcp'] : [], compose: 'demo'});

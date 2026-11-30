@@ -6,6 +6,7 @@ import {reportButtons, handleReportClick} from '../report.js';
 
 const SOURCE_LABEL = {
     docker: 'Docker', kubernetes: 'Kubernetes', nomad: 'Nomad', prometheus: 'Prometheus',
+    alertmanager: 'Alertmanager',
     loki: 'Loki', ssh: 'SSH', deploy: 'Deploy', proxy: 'Proxy', database: 'Database',
 };
 
@@ -112,6 +113,7 @@ function renderIncident(inc) {
                     </div>
                 </div>
                 <div class="badges">
+                    ${inc.occurrences > 1 ? `<span class="tag tag-recurring" title="Seen ${inc.occurrences} times in the last 30 days of history">🔁 ${inc.occurrences}× in 30 days</span>` : ''}
                     <span class="badge badge-${esc(inc.severity)}">${esc(inc.severity)}</span>
                 </div>
             </header>
@@ -193,7 +195,7 @@ export async function mountIncidents(root, {goToConnections, focusId} = {}) {
             content.innerHTML = `<div class="empty">
                 <div class="empty-icon">🔌</div>
                 <h3>No services connected</h3>
-                <p class="muted">Connect Docker, Kubernetes, Nomad, Prometheus, Loki or an SSH host so Phantom has something to investigate.</p>
+                <p class="muted">Connect Docker, Kubernetes, Nomad, Prometheus, Alertmanager, Loki or an SSH host so Phantom has something to investigate.</p>
                 <button class="btn" id="goto-conn">Connect services</button></div>`;
         } else {
             const all = res.incidents || [];

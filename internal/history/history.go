@@ -62,6 +62,10 @@ type Record struct {
 	SnoozedUntil *time.Time `json:"snoozedUntil,omitempty"`
 	// Muted is computed by List from the mute rules (never stored).
 	Muted bool `json:"muted,omitempty"`
+	// Occurrences is how many times an incident with this key was seen in the
+	// kept history (30 days), counting this one and every comeback. It is
+	// computed, never stored; above 1 the incident keeps coming back.
+	Occurrences int `json:"occurrences,omitempty"`
 
 	misses int // consecutive scans absent (not persisted)
 }
@@ -203,7 +207,9 @@ func (s *Store) Observe(incidents []model.Incident, complete bool) ([]model.Inci
 		s.annotate(&inc, r)
 		out[i] = inc
 		if kind != "" {
-			changes = append(changes, Change{Kind: kind, Record: *r, From: from})
+			c := Change{Kind: kind, Record: *r, From: from}
+			c.Record.Occurrences = inc.Occurrences
+			changes = append(changes, c)
 		}
 	}
 
@@ -216,7 +222,9 @@ func (s *Store) Observe(incidents []model.Incident, complete bool) ([]model.Inci
 			if r.misses >= missesToResolve {
 				t := now
 				r.Status, r.ResolvedAt, r.misses = StatusResolved, &t, 0
-				changes = append(changes, Change{Kind: "resolved", Record: *r})
+				c := Change{Kind: "resolved", Record: *r}
+				c.Record.Occurrences = s.occurrences(r.Key)
+				changes = append(changes, c)
 			}
 		}
 	}
@@ -279,6 +287,7 @@ func (s *Store) List() []Record {
 	for i, r := range s.records {
 		out[i] = *r
 		out[i].Muted = s.isMuted(r.Key)
+		out[i].Occurrences = s.occurrences(r.Key)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if (out[i].Status == StatusOpen) != (out[j].Status == StatusOpen) {
@@ -328,9 +337,23 @@ const MaxSnooze = 7 * 24 * time.Hour
 // annotate copies a record's triage state onto an incident. Callers hold s.mu.
 func (s *Store) annotate(inc *model.Incident, r *Record) {
 	inc.AckBy, inc.AckAt, inc.SnoozedUntil, inc.Muted = r.AckBy, r.AckAt, nil, s.isMuted(r.Key)
+	inc.Occurrences = s.occurrences(r.Key)
 	if r.SnoozedUntil != nil && r.SnoozedUntil.After(s.now()) {
 		inc.SnoozedUntil = r.SnoozedUntil
 	}
+}
+
+// occurrences counts how often incidents with this key were seen in the kept
+// history: each record once, plus each time it came back after resolving.
+// Callers hold s.mu.
+func (s *Store) occurrences(key string) int {
+	n := 0
+	for _, r := range s.records {
+		if r.Key == key {
+			n += 1 + r.Reopened
+		}
+	}
+	return n
 }
 
 func (s *Store) isMuted(key string) bool {

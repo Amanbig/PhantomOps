@@ -64,6 +64,7 @@ export async function mountHistory(root, {focusId} = {}) {
                     <span class="badge badge-${esc(r.severity)}">${esc(r.severity)}</span>
                     <span class="hist-title">${esc(r.title)}</span>
                     <span class="hist-status ${r.status}">${r.status === 'open' ? '● Open' : '✓ Resolved'}
+                        ${r.occurrences > 1 ? `<span class="tag tag-recurring" title="Seen ${r.occurrences} times in the last 30 days of history">🔁 ${r.occurrences}× in 30 days</span>` : ''}
                         ${r.muted ? '<span class="tag">muted</span>' : ''}
                         ${r.snoozedUntil && new Date(r.snoozedUntil) > new Date() ? '<span class="tag">snoozed</span>' : ''}
                         ${r.ackBy ? `<span class="tag" title="Acknowledged by ${esc(r.ackBy)}">ack · ${esc(r.ackBy)}</span>` : ''}</span>

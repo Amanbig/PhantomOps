@@ -121,7 +121,7 @@ export async function mountOverview(root, {openIncident, openDashboard, goToConn
         if (!conns.length) {
             root.innerHTML = `<div class="toolbar"><h2 class="view-title">Overview</h2></div>
                 <div class="empty"><div class="empty-icon">👻</div><h3>Connect your first service</h3>
-                <p class="muted">PhantomOps watches Docker, Kubernetes, Nomad, Prometheus, Loki and SSH hosts and tells you what is breaking and why.</p>
+                <p class="muted">PhantomOps watches Docker, Kubernetes, Nomad, Prometheus, Alertmanager, Loki and SSH hosts and tells you what is breaking and why.</p>
                 <button class="btn" id="ov-connect">Connect a service</button></div>`;
             root.querySelector('#ov-connect').addEventListener('click', goToConnections);
             return;

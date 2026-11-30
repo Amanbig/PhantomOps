@@ -38,6 +38,15 @@ const TYPES = {
             help: 'Optional. For a service on another server: connect through a saved SSH connection (read-only; nothing opens on this computer). The URL is then the address as seen from that server, e.g. http://127.0.0.1:9090. Needs port forwarding allowed on the SSH server.'},
         ],
     },
+    alertmanager: {
+        label: 'Alertmanager',
+        blurb: 'Alerts firing right now, with their severity label. Silenced and inhibited alerts are skipped.',
+        fields: [
+            {key: 'url', label: 'URL', placeholder: 'http://localhost:9093', required: true},
+            {key: 'sshConnection', label: 'Run through SSH connection', type: 'ssh-select',
+            help: 'Optional. For a service on another server: connect through a saved SSH connection (read-only; nothing opens on this computer). The URL is then the address as seen from that server, e.g. http://127.0.0.1:9093. Needs port forwarding allowed on the SSH server.'},
+        ],
+    },
     loki: {
         label: 'Loki',
         blurb: 'Error-looking log lines grouped per service.',

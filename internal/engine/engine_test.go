@@ -574,3 +574,99 @@ func TestACrossServiceChainStillStaysTogether(t *testing.T) {
 		t.Errorf("got %v, want one incident holding both events", titles(incs))
 	}
 }
+
+// --- error-log-only services ------------------------------------------------
+
+func hasSubject(inc model.Incident, subject string) bool {
+	for _, e := range inc.Timeline {
+		if e.Subject == subject {
+			return true
+		}
+	}
+	return false
+}
+
+func TestALogOnlyServiceGetsItsOwnIncident(t *testing.T) {
+	// checkout only logs errors and says nothing about api. Pinning it on the
+	// api failure just because it happened nearby would be a guess.
+	incs, _ := newEngine().Analyze([]model.Event{
+		ev(0, model.SourceDocker, model.KindResource, model.SeverityCritical, "OOMKilled", "", "api"),
+		ev(1, model.SourceDocker, model.KindLog, model.SeverityWarning, "3 error log line(s)", "ERROR payment gateway timeout", "checkout"),
+	})
+	if len(incs) != 2 {
+		t.Fatalf("got %d incidents %v, want 2", len(incs), titles(incs))
+	}
+	for _, inc := range incs {
+		if hasSubject(inc, "checkout") && hasSubject(inc, "api") {
+			t.Errorf("checkout's own error logs were attached to the api failure: %v", inc.Timeline)
+		}
+	}
+}
+
+func TestLogsThatNameTheFailingServiceStayWithIt(t *testing.T) {
+	cases := map[string][3]string{
+		"plain names":       {"api", "proxy", "ERROR upstream connect error: api:8080 connection refused"},
+		"compose names":     {"shop-api-1", "shop-proxy-1", "ERROR connect to shop-api-1:8080 failed"},
+		"deployment in log": {"default/leaky-api", "default/ingress", "ERROR no healthy upstream leaky-api"},
+	}
+	for name, c := range cases {
+		incs, _ := newEngine().Analyze([]model.Event{
+			ev(0, model.SourceDocker, model.KindResource, model.SeverityCritical, "OOMKilled", "", c[0]),
+			ev(1, model.SourceLoki, model.KindLog, model.SeverityWarning, "5 error log line(s)", c[2], c[1]),
+		})
+		if len(incs) != 1 || len(incs[0].Timeline) != 2 {
+			t.Errorf("%s: got %v, want one incident holding both events", name, titles(incs))
+		}
+	}
+}
+
+func TestALogJoinsTheFailureItNamesNotJustTheLatestOne(t *testing.T) {
+	events := []model.Event{
+		ev(0, model.SourceDocker, model.KindResource, model.SeverityCritical, "OOMKilled", "", "billing"),
+		ev(1, model.SourceDocker, model.KindResource, model.SeverityCritical, "OOMKilled", "", "search"),
+		ev(2, model.SourceLoki, model.KindLog, model.SeverityWarning, "4 error log line(s)", "ERROR timeout calling billing", "web"),
+	}
+	incs, _ := newEngine().Analyze(events)
+	if len(incs) != 2 {
+		t.Fatalf("got %d incidents %v, want 2", len(incs), titles(incs))
+	}
+	for _, inc := range incs {
+		if hasSubject(inc, "web") && !hasSubject(inc, "billing") {
+			t.Errorf("web's log names billing but joined the wrong incident: %v", inc.Timeline)
+		}
+		if hasSubject(inc, "search") && hasSubject(inc, "web") {
+			t.Errorf("web's log does not mention search, yet it joined search's incident")
+		}
+	}
+}
+
+func TestOtherSymptomsStillJoinByTimeAsBefore(t *testing.T) {
+	// Only components made purely of error-log lines need to name their cause.
+	// A degradation (5xx, failing probe) keeps attaching to the failure that
+	// came just before it.
+	incs, _ := newEngine().Analyze([]model.Event{
+		ev(0, model.SourceDocker, model.KindResource, model.SeverityCritical, "OOMKilled", "", "api"),
+		ev(1, model.SourceLoki, model.KindDegraded, model.SeverityWarning, "Upstream 5xx", "502", "proxy"),
+		ev(1.5, model.SourceLoki, model.KindLog, model.SeverityWarning, "2 error log line(s)", "ERROR bad gateway", "proxy"),
+	})
+	if len(incs) != 1 || len(incs[0].Timeline) != 3 {
+		t.Errorf("got %v, want one incident with all three events", titles(incs))
+	}
+}
+
+func TestMentioningASiblingServiceIsNotNamingTheFailingOne(t *testing.T) {
+	// Compose names share a project prefix. A log about shop-db-1 does not name
+	// shop-api-1 just because both start with "shop".
+	incs, _ := newEngine().Analyze([]model.Event{
+		ev(0, model.SourceDocker, model.KindResource, model.SeverityCritical, "OOMKilled", "", "shop-api-1"),
+		ev(1, model.SourceDocker, model.KindLog, model.SeverityWarning, "6 error log line(s)", "ERROR cannot reach shop-db-1:5432", "shop-worker-1"),
+	})
+	if len(incs) != 2 {
+		t.Fatalf("got %d incidents %v, want 2", len(incs), titles(incs))
+	}
+	for _, inc := range incs {
+		if hasSubject(inc, "shop-api-1") && hasSubject(inc, "shop-worker-1") {
+			t.Errorf("worker's log is about shop-db-1 but was attached to the shop-api-1 failure: %v", inc.Timeline)
+		}
+	}
+}

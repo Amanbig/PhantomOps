@@ -354,3 +354,58 @@ func TestALiveIncidentFromAScanCanBeReported(t *testing.T) {
 		t.Errorf("after a second scan: %v", err)
 	}
 }
+
+func TestBuildNotesResolved(t *testing.T) {
+	a := newTestApp(t)
+	_, _, err := a.history.Observe([]model.Incident{incident("c", "crash", model.SeverityCritical)}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changes []history.Change
+	for i := 0; i < 3; i++ {
+		_, ch, err := a.history.Observe(nil, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		changes = append(changes, ch...)
+	}
+	notes := a.buildNotes(changes, "critical")
+	if len(notes) != 1 {
+		t.Fatalf("notes = %+v", notes)
+	}
+	n := notes[0]
+	if n.kind != "resolved" || n.title != "✅ Resolved: crash" || n.body != "No longer detected after less than a minute." {
+		t.Errorf("note = %+v", n)
+	}
+	if strings.Contains(n.body, "root cause of") {
+		t.Errorf("resolved body should not carry root cause text: %q", n.body)
+	}
+}
+
+func TestBuildNotesFlagsRecurringIncidents(t *testing.T) {
+	a := newTestApp(t)
+	inc := incident("c", "crash", model.SeverityCritical)
+	if _, _, err := a.history.Observe([]model.Incident{inc}, true); err != nil {
+		t.Fatal(err)
+	}
+	notes := a.buildNotes(mustObserveResolveAndReturn(t, a, inc), "critical")
+	if len(notes) != 1 || notes[0].kind != "reopened" || notes[0].title != "👻 Back again: crash (seen 2× in 30 days)" {
+		t.Fatalf("notes = %+v", notes)
+	}
+}
+
+// mustObserveResolveAndReturn resolves inc with complete empty scans, then
+// observes it again and returns only the changes of that last scan.
+func mustObserveResolveAndReturn(t *testing.T, a *App, inc model.Incident) []history.Change {
+	t.Helper()
+	for i := 0; i < 3; i++ {
+		if _, _, err := a.history.Observe(nil, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, changes, err := a.history.Observe([]model.Incident{inc}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return changes
+}
