@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"PhantomOps/internal/collector"
+	"PhantomOps/internal/collector/alertmanager"
 	"PhantomOps/internal/collector/docker"
 	"PhantomOps/internal/collector/kubernetes"
 	"PhantomOps/internal/collector/loki"
@@ -35,12 +36,13 @@ import (
 
 // Connection types.
 const (
-	TypeDocker     = "docker"
-	TypeKubernetes = "kubernetes"
-	TypePrometheus = "prometheus"
-	TypeLoki       = "loki"
-	TypeNomad      = "nomad"
-	TypeSSH        = "ssh"
+	TypeDocker       = "docker"
+	TypeKubernetes   = "kubernetes"
+	TypePrometheus   = "prometheus"
+	TypeLoki         = "loki"
+	TypeNomad        = "nomad"
+	TypeSSH          = "ssh"
+	TypeAlertmanager = "alertmanager"
 )
 
 // SecretMask replaces secrets when settings are sent to the UI.
@@ -57,7 +59,7 @@ type Connection struct {
 	Socket string `json:"socket"` // docker
 	// SSHConnection references a saved SSH connection. Docker and Kubernetes
 	// connections that set it run fixed read-only CLI commands on that host;
-	// Nomad, Prometheus and Loki reach their URL through a read-only (GET/HEAD)
+	// Nomad, Prometheus, Alertmanager and Loki reach their URL through a read-only (GET/HEAD)
 	// tunnel to that host. Rollbacks are never performed through it.
 	SSHConnection string `json:"sshConnection"`
 	// RemoteSocket is the Docker socket path on the SSH host; empty uses Docker's default.
@@ -69,7 +71,7 @@ type Connection struct {
 	// Kubeconfig is an optional kubeconfig file for kubernetes connections.
 	// Empty means: $KUBECONFIG, then ~/.kube/config, then kubectl's default.
 	Kubeconfig string `json:"kubeconfig"`
-	URL        string `json:"url"`   // prometheus, loki, nomad
+	URL        string `json:"url"`   // prometheus, alertmanager, loki, nomad
 	Query      string `json:"query"` // loki (LogQL, optional)
 	Token      string `json:"token"` // nomad ACL token (secret)
 
@@ -427,7 +429,7 @@ func (cn Connection) Validate() error {
 	switch cn.Type {
 	case TypeDocker, TypeKubernetes:
 		return nil
-	case TypePrometheus, TypeLoki, TypeNomad:
+	case TypePrometheus, TypeAlertmanager, TypeLoki, TypeNomad:
 		u, err := url.Parse(strings.TrimSpace(cn.URL))
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			return errors.New("URL must be a valid http(s) address, e.g. http://localhost:9090")
@@ -452,7 +454,7 @@ func (cn Connection) Validate() error {
 // CLI commands on the host, the HTTP services through a read-only tunnel.
 func runsThroughSSH(cn Connection) bool {
 	switch cn.Type {
-	case TypeDocker, TypeKubernetes, TypeNomad, TypePrometheus, TypeLoki:
+	case TypeDocker, TypeKubernetes, TypeNomad, TypePrometheus, TypeAlertmanager, TypeLoki:
 		return true
 	}
 	return false
@@ -499,6 +501,8 @@ func (c Config) CollectorFor(cn Connection) (collector.Collector, error) {
 		return nomad.NewVia(cn.URL, cn.Token, rt), nil
 	case TypePrometheus:
 		return prometheus.NewVia(cn.URL, nil, rt), nil
+	case TypeAlertmanager:
+		return alertmanager.NewVia(cn.URL, rt), nil
 	case TypeLoki:
 		return loki.NewVia(cn.URL, cn.Query, rt), nil
 	}
@@ -521,6 +525,8 @@ func (cn Connection) Collector() (collector.Collector, error) {
 		return kubernetes.NewWithKubeconfig(cn.Context, cn.Kubeconfig), nil
 	case TypePrometheus:
 		return prometheus.New(cn.URL, nil), nil
+	case TypeAlertmanager:
+		return alertmanager.New(cn.URL), nil
 	case TypeLoki:
 		return loki.New(cn.URL, cn.Query), nil
 	case TypeNomad:

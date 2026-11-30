@@ -4,10 +4,11 @@ import docker from './assets/connections/docker.svg';
 import kubernetes from './assets/connections/kubernetes.svg';
 import nomad from './assets/connections/nomad.svg';
 import prometheus from './assets/connections/prometheus.svg';
+import alertmanager from './assets/connections/alertmanager.svg';
 import loki from './assets/connections/loki.svg';
 import ssh from './assets/connections/ssh.svg';
 
-const LOGOS = {docker, kubernetes, nomad, prometheus, loki, ssh};
+const LOGOS = {docker, kubernetes, nomad, prometheus, alertmanager, loki, ssh};
 
 // logo returns an <img> for a connection type at the given pixel size (the
 // image is decorative: the type's name is always shown next to it).

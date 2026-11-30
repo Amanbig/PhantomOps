@@ -62,6 +62,7 @@ func Discover(ctx context.Context) []Connection {
 			typ, name, base, path string
 		}{
 			{TypePrometheus, "Prometheus (localhost)", "http://localhost:9090", "/-/ready"},
+			{TypeAlertmanager, "Alertmanager (localhost)", "http://localhost:9093", "/-/ready"},
 			{TypeLoki, "Loki (localhost)", "http://localhost:3100", "/ready"},
 			{TypeNomad, "Nomad (localhost)", "http://localhost:4646", "/v1/agent/health"},
 		}

@@ -23,9 +23,11 @@ const (
 	SourcePrometheus Source = "prometheus"
 	SourceLoki       Source = "loki"
 	SourceSSH        Source = "ssh"
-	SourceDeploy     Source = "deploy"
-	SourceProxy      Source = "proxy"
-	SourceDatabase   Source = "database"
+	// SourceAlertmanager is Prometheus Alertmanager (firing alerts).
+	SourceAlertmanager Source = "alertmanager"
+	SourceDeploy       Source = "deploy"
+	SourceProxy        Source = "proxy"
+	SourceDatabase     Source = "database"
 )
 
 // Kind is a coarse classification used by the correlation engine.

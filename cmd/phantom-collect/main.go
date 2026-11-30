@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"PhantomOps/internal/collector"
+	"PhantomOps/internal/collector/alertmanager"
 	"PhantomOps/internal/collector/docker"
 	"PhantomOps/internal/collector/kubernetes"
 	"PhantomOps/internal/collector/loki"
@@ -22,10 +23,11 @@ import (
 )
 
 func main() {
-	src := flag.String("source", "docker", "collector to run (docker, kubernetes, prometheus, loki, nomad, ssh)")
+	src := flag.String("source", "docker", "collector to run (docker, kubernetes, prometheus, alertmanager, loki, nomad, ssh)")
 	socket := flag.String("docker-socket", docker.DefaultSocket, "Docker socket path")
 	kubeCtx := flag.String("kube-context", "", "kubectl context (default: current)")
 	promURL := flag.String("prometheus-url", "http://localhost:9090", "Prometheus base URL")
+	amURL := flag.String("alertmanager-url", "http://localhost:9093", "Alertmanager base URL")
 	lokiURL := flag.String("loki-url", "http://localhost:3100", "Loki base URL")
 	lokiQuery := flag.String("loki-query", "", "LogQL query (default: error-ish lines from all services)")
 	nomadURL := flag.String("nomad-url", "http://localhost:4646", "Nomad base URL")
@@ -48,6 +50,8 @@ func main() {
 		c = kubernetes.New(*kubeCtx)
 	case "prometheus":
 		c = prometheus.New(*promURL, nil)
+	case "alertmanager":
+		c = alertmanager.New(*amURL)
 	case "loki":
 		c = loki.New(*lokiURL, *lokiQuery)
 	case "nomad":

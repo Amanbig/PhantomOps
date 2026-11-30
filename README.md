@@ -2,7 +2,7 @@
 
 Your infrastructure is haunted. Find out what's killing it.
 
-PhantomOps connects to Docker, Kubernetes, Nomad, Prometheus, Loki and SSH hosts, correlates what it
+PhantomOps connects to Docker, Kubernetes, Nomad, Prometheus, Alertmanager, Loki and SSH hosts, correlates what it
 sees into incident timelines, and proposes a root cause.
 
 ## Principles
@@ -44,7 +44,7 @@ checksum. Release notes for every version are kept in [`releases/`](releases/REA
 
 ## Connecting services
 
-Open the **Connections** tab to add Docker/Podman, Kubernetes (k3s), Prometheus, Loki, Nomad and SSH hosts.
+Open the **Connections** tab to add Docker/Podman, Kubernetes (k3s), Prometheus, Alertmanager, Loki, Nomad and SSH hosts.
 Each connection can be tested before saving, enabled/disabled, edited or deleted, and **Detect local
 services** finds the ones running on your machine.
 
@@ -56,7 +56,7 @@ SSH connection per server:
   arbitrary commands). The remote user needs `docker` or `kubectl` on its `PATH` (non-interactive SSH does
   not read `~/.bashrc`), permission to use Docker, and for Kubernetes a readable kubeconfig (set **Remote
   kubeconfig file** if it is not `~/.kube/config`).
-- **Nomad, Prometheus and Loki** are reached through a read-only tunnel (only `GET` and `HEAD`). The URL is
+- **Nomad, Prometheus, Alertmanager and Loki** are reached through a read-only tunnel (only `GET` and `HEAD`). The URL is
   the address *as seen from that server*, for example `http://127.0.0.1:4646`. Nothing opens on your
   computer. This needs port forwarding allowed on the SSH server (`AllowTcpForwarding`, on by default),
   and the URL can name anything that server can reach, so use a URL you trust.
@@ -167,5 +167,5 @@ Copyright 2026 Amanbig. Licensed under the [Apache License, Version 2.0](LICENSE
 
 ### Trademarks
 The Docker, Kubernetes, Nomad and Prometheus logos shown in the app (from [Simple Icons](https://github.com/simple-icons/simple-icons), CC0) and the
-names Loki, Grafana and SSH belong to their respective owners and are used only to identify the services PhantomOps connects
+names Alertmanager, Loki, Grafana and SSH belong to their respective owners and are used only to identify the services PhantomOps connects
 to. PhantomOps is not affiliated with or endorsed by them. Details: [`frontend/src/assets/connections/README.md`](frontend/src/assets/connections/README.md).
