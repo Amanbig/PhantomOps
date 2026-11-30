@@ -270,6 +270,7 @@ export namespace history {
 	    // Go type: time
 	    snoozedUntil?: any;
 	    muted?: boolean;
+	    occurrences?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Record(source);
@@ -292,6 +293,7 @@ export namespace history {
 	        this.ackAt = this.convertValues(source["ackAt"], null);
 	        this.snoozedUntil = this.convertValues(source["snoozedUntil"], null);
 	        this.muted = source["muted"];
+	        this.occurrences = source["occurrences"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -612,6 +614,7 @@ export namespace model {
 	    // Go type: time
 	    snoozedUntil?: any;
 	    muted?: boolean;
+	    occurrences?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new Incident(source);
@@ -631,6 +634,7 @@ export namespace model {
 	        this.ackAt = this.convertValues(source["ackAt"], null);
 	        this.snoozedUntil = this.convertValues(source["snoozedUntil"], null);
 	        this.muted = source["muted"];
+	        this.occurrences = source["occurrences"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

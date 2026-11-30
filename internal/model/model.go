@@ -103,4 +103,7 @@ type Incident struct {
 	AckAt        *time.Time `json:"ackAt,omitempty"`
 	SnoozedUntil *time.Time `json:"snoozedUntil,omitempty"`
 	Muted        bool       `json:"muted,omitempty"`
+	// Occurrences is how often this incident was seen in the last 30 days of
+	// history, this time included (filled in from the history).
+	Occurrences int `json:"occurrences,omitempty"`
 }

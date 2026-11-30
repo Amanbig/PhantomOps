@@ -113,6 +113,7 @@ function renderIncident(inc) {
                     </div>
                 </div>
                 <div class="badges">
+                    ${inc.occurrences > 1 ? `<span class="tag tag-recurring" title="Seen ${inc.occurrences} times in the last 30 days of history">🔁 ${inc.occurrences}× in 30 days</span>` : ''}
                     <span class="badge badge-${esc(inc.severity)}">${esc(inc.severity)}</span>
                 </div>
             </header>
